@@ -22,6 +22,7 @@ def link(url, label, cls=''):
     return f'<a class="{e(cls)}" href="{e(url)}">{e(label)}</a>'
 
 profile = read(CONTENT / 'profile.json')
+public_url = profile['publicUrl'].rstrip('/') + '/'
 preview_names = read(CONTENT / 'previews.json')
 preview_version = sha256((ROOT/'assets/previews.js').read_text(encoding='utf-8').encode('utf-8')).hexdigest()[:8]
 export_previews(ROOT)
@@ -101,6 +102,8 @@ def page(path,title,current,body,description='',meta=''):
  prefix='../'*(len(Path(path).parts)-1)
  base=assets(prefix)
  alt=base+T('zh/','')+path
+ route=path.removesuffix('index.html')
+ canonical=public_url+T('','zh/')+route
  lang=T('en','zh-CN')
  scripts=['site']
  if 'data-atlas' in body:
@@ -130,7 +133,8 @@ def page(path,title,current,body,description='',meta=''):
 <html lang="{lang}" data-route="{path}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)} · Hanyu Yin 尹瀚玙</title><meta name="description" content="{e(description or val(profile,'bio'))}">
 <meta name="color-scheme" content="light dark"><script>{boot}</script>{meta}
-<link rel="alternate" hreflang="en" href="{base+path}"><link rel="alternate" hreflang="zh-CN" href="{base+'zh/'+path}">
+<link rel="canonical" href="{e(canonical)}">
+<link rel="alternate" hreflang="en" href="{e(public_url+route)}"><link rel="alternate" hreflang="zh-CN" href="{e(public_url+'zh/'+route)}">
 <link rel="icon" href="{base}assets/mark.svg">{links}</head>
 <body class="v3"><a class="skip" href="#main">{T('Skip to content','跳至正文')}</a>
 <header class="topbar"><div class="shell topline"><a class="wordmark" href="{prefix}index.html"><img width="34" height="34" alt="" src="{base}assets/mark.svg"><span>Hanyu Yin</span></a>
@@ -399,7 +403,7 @@ def cv():
  for p in papers:
   body+=f'<div class="cv-paper"><p>{authors(p)} ({p["year"]}). {link(paper_url(p,"../"),p["title"])}. <em>{e(p["venue"])}</em>.</p></div>'
  lang=T('en','zh')
- version=sha256(body.encode('utf-8')).hexdigest()[:16]
+ version=sha256((public_url+body).encode('utf-8')).hexdigest()[:16]
  manifest=CONTENT/'cv-version.json'
  pdf=f'assets/cv/Hanyu-Yin-{lang}.pdf'
  download=''

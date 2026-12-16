@@ -10,7 +10,7 @@ import tempfile
 from urllib.parse import urljoin
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = 'https://yhyjoy.github.io/hanyu_yin.github.io/'
+PUBLIC = json.loads((ROOT/'content/profile.json').read_text(encoding='utf-8-sig'))['publicUrl'].rstrip('/')+'/'
 
 
 def build():
@@ -38,7 +38,7 @@ def export():
             # Load styles, fonts and seals from disk. Keep paper links public in the PDF.
             html = html.replace('<head>', '<head><base href="'+page.as_uri()+'">', 1)
             html = re.sub(r'(<a\b[^>]* href=")([^"]+)"',
-                          lambda m:m[1]+urljoin(PUBLIC+route,m[2])+'"', html)
+                          lambda m:m[1]+urljoin(PUBLIC+route,m[2]).removesuffix('index.html')+'"', html)
             html = re.sub(r'<script\b.*?</script>', '', html, flags=re.S)
             document = tmp / (lang+'.html')
             document.write_text(html, encoding='utf-8')

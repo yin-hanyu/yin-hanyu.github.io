@@ -1,4 +1,10 @@
 (() => {
+ // Keep the directory URL on the live site and the full filename in offline copies.
+ if(location.protocol === 'https:' && location.pathname.endsWith('/index.html')){
+  const url=new URL(location.href);
+  url.pathname=url.pathname.slice(0,-'index.html'.length);
+  history.replaceState(history.state,'',url);
+ }
  const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
  const GET=(k,defaultValue)=>{try{return localStorage.getItem('hy-'+k)||defaultValue}catch{return defaultValue}};
  const put=(k,v)=>{try{localStorage.setItem('hy-'+k,v)}catch{}};

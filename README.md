@@ -71,7 +71,7 @@
 
 新增成果可以只提供封面，默认点击后打开详情页。要添加预览，在 `content/previews.json` 登记论文标识及英中图注，在 `assets/previews.js` 的 `draw` 内添加同名绘制函数。图片按实际需要加入 `sources`。预览使用本地资源，图表和地图数据由 `scripts/previews.py` 从详情页相同的数据文件生成。街道视觉、城市感知预览为方法示意。
 
-简历页面在每次构建时更新。修改简历信息后，运行 `python scripts/export_cv.py`，再一起提交 `assets/cv/`、`content/cv-version.json` 和重新生成的页面。脚本会把论文链接指向已发布的网站，迁移域名时请更新脚本中的 `PUBLIC`。若暂时没有生成新版 PDF，网站自动隐藏旧下载入口，仍可用打印按钮保存当前简历。
+简历页面在每次构建时更新。修改简历信息或网址后，运行 `python scripts/export_cv.py`，再一起提交 `assets/cv/`、`content/cv-version.json` 和重新生成的页面。网页和简历共用 `content/profile.json` 的 `publicUrl` 字段。若暂时没有生成新版 PDF，网站自动隐藏旧下载入口，仍可用打印按钮保存当前简历。
 
 添加普通论文时，复制现有 JSON 后移除不适用的 `story`、`blocks`、`exploreLabel`、`exploreLabelZh`、`originals`、`publicResource` 和 `related`。想给新论文加交互时，`story` 指定主交互，`blocks` 指定辅助图表。以下示例取自三维环境变化研究。
 
