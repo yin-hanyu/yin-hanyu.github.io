@@ -50,7 +50,13 @@
  }
  all('[data-copy],[data-share]').forEach(btn=>btn.onclick=async()=>{
   const val=btn.dataset.copy||btn.dataset.share||location.href;
-  try{await navigator.clipboard.writeText(val);notify(tr('Copied','已复制'))}
+  try{
+   await navigator.clipboard.writeText(val);
+   notify(tr('Copied','已复制'));
+   if(btn.closest('.contactline')&&btn.previousElementSibling?.matches('a[href^="mailto:"]')){
+    document.dispatchEvent(new Event('hy:email-copy'));
+   }
+  }
   catch{window.prompt(tr('Copy this text','请复制以下内容'),val)}
  });
  // Use stable data identifiers rather than translated labels to restore each view.

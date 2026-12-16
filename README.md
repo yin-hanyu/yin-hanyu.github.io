@@ -6,6 +6,14 @@
 
 请在 `content/` 中修改资料，重新生成两种语言的页面。直接编辑生成的 HTML 会在下次构建时被覆盖。
 
+## 私有访问统计
+
+Umami Cloud 的仪表板只通过账号访问。不要启用公开分享链接，也不要把密码或 API 密钥写进仓库。`content/analytics.json` 仅保存公开的 Website ID。空值表示关闭采集。修改后运行 `python scripts/build.py` 和 `python scripts/check.py`，再按原流程部署。
+
+统计脚本只在 `https://yin-hanyu.github.io` 加载。访问 `/zh/#privacy` 可关闭此浏览器后续的统计。脚本尊重 Do Not Track 和 Global Privacy Control。数据中只使用已知来源域名和预设渠道，不提交搜索框内容、完整来源链接、邮箱地址或剪贴板内容。
+
+在 Events 中查看 `Study view`、`Preview played`、`Study interaction` 和 `Study visible 30s`，按 `study` 查看论文，按 `locale` 区分语言。预览实际播放满一秒才记录，同一轮暂停或重播只算一次。论文页按前台可见时间计入 30 秒、90 秒两个阈值。两组数据有重叠。下载和外链仅表示站内点击。
+
 ## 平时更新哪里
 
 | 需要更新的内容 | 文件或字段 |

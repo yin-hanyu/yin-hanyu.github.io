@@ -4,6 +4,7 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
+from metrics import SITE_ID
 
 ROOT = Path(__file__).resolve().parents[1]
 issues = []
@@ -165,7 +166,14 @@ for path in sorted(routes):
         issues.append('Missing ' + str(path.relative_to(ROOT)))
         continue
     parser = Scan(path)
-    parser.feed(path.read_text(encoding='utf-8'))
+    markup = path.read_text(encoding='utf-8')
+    if markup.count('assets/metrics.js?') != 1 or markup.count(f'data-website-id="{SITE_ID}"') != 1:
+        issues.append(f'Check analytics configuration in {path.relative_to(ROOT)}')
+    if 'id="privacy-panel"' not in markup or 'id="allow-metrics"' not in markup:
+        issues.append(f'Missing privacy preferences in {path.relative_to(ROOT)}')
+    if 'https://cloud.umami.is/script.js' in markup:
+        issues.append('Load the tracker only after checking privacy settings')
+    parser.feed(markup)
     parser.close()
     if parser.h1 != 1:
         issues.append(f'{path.relative_to(ROOT)} has {parser.h1} h1 elements')

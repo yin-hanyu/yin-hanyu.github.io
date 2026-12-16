@@ -5,6 +5,7 @@ import re
 from html import escape
 from pathlib import Path
 from previews import export_previews
+from metrics import SITE_ID, privacy_control, privacy_panel
 from flood import render_flood
 from greenspace import render_green
 from stories import story_view
@@ -18,13 +19,15 @@ def read(path):
 def e(value):
     return escape(str(value), quote=True)
 
-def link(url, label, cls=''):
-    return f'<a class="{e(cls)}" href="{e(url)}">{e(label)}</a>'
+def link(url, label, cls='', *, study=None, event=None):
+    attrs = f' data-study="{e(study)}" data-outbound="{e(event)}"' if study and event else ''
+    return f'<a class="{e(cls)}" href="{e(url)}"{attrs}>{e(label)}</a>'
 
 profile = read(CONTENT / 'profile.json')
 public_url = profile['publicUrl'].rstrip('/') + '/'
 preview_names = read(CONTENT / 'previews.json')
-preview_version = sha256((ROOT/'assets/previews.js').read_text(encoding='utf-8').encode('utf-8')).hexdigest()[:8]
+versions = {key:sha256((ROOT/f'assets/{key}.js').read_text(encoding='utf-8').encode('utf-8')).hexdigest()[:8]
+            for key in ('previews','settings','metrics')}
 export_previews(ROOT)
 topics = {t['id']: t for t in read(CONTENT / 'topics.json')}
 papers = sorted((read(p) for p in (CONTENT / 'papers').glob('*.json')), key=lambda p: (-p['year'], p.get('rank', 99), p['title']))
@@ -93,7 +96,7 @@ def assets(prefix):return prefix+T('','../')
 def external(p):return 'https://doi.org/'+p['doi'] if p.get('doi') else p.get('url','')
 def reslinks(p,cls=''):
  labels={'Code':'代码','Dataset':'数据集','Model':'模型'}
- return ''.join(link(r['url'],T(r['label'],labels.get(r['label'],r['label'])),cls) for r in p.get('resources',[]) if r.get('url'))
+ return ''.join(link(r['url'],T(r['label'],labels.get(r['label'],r['label'])),cls,study=p['id'],event=r['label'].lower()) for r in p.get('resources',[]) if r.get('url'))
 def first(p):return p['authors'][0] in (profile['name'],profile['nativeName'])
 def interactive(p):return p.get('story') or p.get('blocks')
 def page(path,title,current,body,description='',meta=''):
@@ -115,13 +118,15 @@ def page(path,title,current,body,description='',meta=''):
  if 'data-focus=' in body:scripts.append('insights')
  shelf='data-preview=' in body or 'id="home-works"' in body
  if shelf:scripts.append('previews')
- scripts.append('settings')
+ scripts.extend(['settings','metrics'])
  style=['site']+(['stories'] if 'data-story=' in body else [])+['design','research','studies']+(['showcase'] if shelf else [])
  if current=='CV':style.append('cv')
+ style.append('privacy')
  links=''.join(f'<link rel="stylesheet" href="{base}assets/{n}.css">' for n in style)
  def script(name):
-  suffix=f'?v={preview_version}' if name=='previews' else ''
-  return f'<script defer src="{base}assets/{name}.js{suffix}"></script>'
+  suffix=f'?v={versions[name]}' if name in versions else ''
+  extra=f' data-website-id="{SITE_ID}"' if name=='metrics' else ''
+  return f'<script defer src="{base}assets/{name}.js{suffix}"{extra}></script>'
  js=''.join(script(n) for n in scripts)
  menus=''.join('<a href="'+prefix+dst+'"'+(' aria-current="page"' if name==current else '')+'>'+T(name,navlabels[name])+'</a>' for name,dst in nav.items())
  switch=''.join(f'<button data-theme-choice="{k}" role="menuitemradio">{v}</button>' for k,v in [('system',T('Use system','跟随系统')),('light',T('Light','浅色')),('dark',T('Dark','深色'))])
@@ -132,6 +137,7 @@ def page(path,title,current,body,description='',meta=''):
  html=f'''<!doctype html>
 <html lang="{lang}" data-route="{path}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)} · Hanyu Yin 尹瀚玙</title><meta name="description" content="{e(description or val(profile,'bio'))}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark"><script>{boot}</script>{meta}
 <link rel="canonical" href="{e(canonical)}">
 <link rel="alternate" hreflang="en" href="{e(public_url+route)}"><link rel="alternate" hreflang="zh-CN" href="{e(public_url+'zh/'+route)}">
@@ -144,7 +150,8 @@ def page(path,title,current,body,description='',meta=''):
 <div hidden role="menu" id="appearance" aria-label="{T('Appearance','外观')}">{switch}</div>
 <button id="hamburger" class="round" aria-label="{T('Menu','导航菜单')}" aria-controls="navigation" aria-expanded="false">{icon('menu')}</button></div></div></header>
 <main id="main" class="shell">{body}</main>
-<footer><div class="shell endline"><span>Hanyu Yin · 尹瀚玙</span><a href="mailto:{profile['email']}">{profile['email']}</a><a href="#main">{T('Back to top','返回顶部')} ↑</a></div></footer>
+<footer><div class="shell endline"><span>Hanyu Yin · 尹瀚玙</span><a href="mailto:{profile['email']}">{profile['email']}</a>{privacy_control(T)}<a href="#main">{T('Back to top','返回顶部')} ↑</a></div></footer>
+{privacy_panel(T)}
 <div id="notice" role="status" aria-live="polite"></div>{js}</body></html>'''
  dest.write_text(html,encoding='utf-8')
 
@@ -209,7 +216,7 @@ def home_library():
   url=paper_url(p,'')
   title=val(p,'shortTitle',p['title']) if CN else p['title']
   more=link(url+'#explore',val(p,'exploreLabel',T('Explore','探索'))+' →','explore-link') if interactive(p) else link(url,T('Read study','阅读研究')+' →','explore-link')
-  original=link(external(p),T('Paper','原文')) if external(p) else ''
+  original=link(external(p),T('Paper','原文'),study=p['id'],event='paper') if external(p) else ''
   rows.append(f'''<article class="home-paper" data-categories="{' '.join(p['topics'])}">
   {preview(p,"",url,len(rows)<2)}
   <div class="paper-copy"><div class="pub-meta">{facts(p)}</div><h3><a href="{url}" title="{e(p['title'])}"><span class="formal-title">{e(title)}</span><span class="brief-title">{e(val(p,'shortTitle',title))}</span></a></h3><p class="authors">{authors(p)}</p>
@@ -248,7 +255,7 @@ def paper_rows(items,prefix):
   keys=['title','titleZh','area','areaZh','summaryZh','summary','question','questionZh','finding','findingZh','lead','leadZh','teaser','teaserZh','shortTitle','shortTitleZh','venue','doi','type']
   search=' '.join([*(str(p.get(k,'')) for k in keys),*p['authors'],str(p['year']),*p['methods'],*(methods.get(k,k) for k in p['methods']),*(topics[k]['zh']+' '+topics[k]['name'] for k in p['topics'])]).lower()
   explore=link(url+'#explore',val(p,'exploreLabel',T('Explore','探索')),'explore-link') if interactive(p) else ''
-  original=link(external(p),T('Paper','原文')) if external(p) else ''
+  original=link(external(p),T('Paper','原文'),study=p['id'],event='paper') if external(p) else ''
   zhline=f'<p class="reading-title">{e(val(p,"shortTitle"))}</p>' if CN and p.get('shortTitleZh') else ''
   rows.append(f'''<article class="catalogue-row" data-paper data-first="{int(first(p))}" data-year="{p['year']}" data-type="{e(p['type'])}" data-topics="{' '.join(p['topics'])}" data-search="{e(search)}">
   {preview(p,prefix,url)}<div><div class="pub-meta">{facts(p)}{('<span class="priority">'+T('First author','第一作者')+'</span>') if first(p) else ''}</div>{zhline}
@@ -345,7 +352,7 @@ def details(p):
  prefix='../../'
  base=assets(prefix)
  tags=''.join(link(topic_url(t,prefix),topic(topics[t]),'tag') for t in p['topics'])
- paperlink=link(external(p),T('Read paper','查看原文') if p['type']!='Book chapter' else T('Read chapter','阅读章节'),'action primary') if external(p) else ''
+ paperlink=link(external(p),T('Read paper','查看原文') if p['type']!='Book chapter' else T('Read chapter','阅读章节'),'action primary',study=p['id'],event='paper') if external(p) else ''
  reading=val(p,'question',p['title'])
  intro=val(p,'lead',val(p,'finding'))
  tools=link('#explore',val(p,'exploreLabel',T('Explore','探索'))+' ↓','explore-link') if interactive(p) else ''
@@ -391,8 +398,8 @@ def resources_page():
   body+=f'''<section class="public-pack"><div>{cover(p,'../','package-image',True)}</div><div>
    <span class="kicker">{e(val(resource,'kind'))}</span><h2>{e(val(p,'shortTitle'))}</h2>
    <p>{e(val(resource,'description'))}</p><p class="package-format">{e(val(resource,'format'))}</p>
-   <div class="actions">{''.join(link(it['url'],T(it['label'],dict(Dataset="下载数据",Code="源代码",Model="模型权重").get(it['label'],it['label']))+' ↗','action primary' if it['label']=='Dataset' else 'action') for it in sorted(p['resources'],key=lambda a:a['label']!='Dataset'))}</div>
-   <div class="package-nav">{link(paper_url(p,'../')+jump,browse)} {link(external(p),article)}</div>
+   <div class="actions">{''.join(link(it['url'],T(it['label'],dict(Dataset="下载数据",Code="源代码",Model="模型权重").get(it['label'],it['label']))+' ↗','action primary' if it['label']=='Dataset' else 'action',study=p['id'],event=it['label'].lower()) for it in sorted(p['resources'],key=lambda a:a['label']!='Dataset'))}</div>
+   <div class="package-nav">{link(paper_url(p,'../')+jump,browse)} {link(external(p),article,study=p['id'],event='paper')}</div>
    </div></section><div class="photo-source">{credit(p)}</div>'''
  page(nav['Resources'],T('Resources','研究资源'),'Resources',body)
 def cv():

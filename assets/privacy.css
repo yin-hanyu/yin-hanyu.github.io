@@ -1,0 +1,20 @@
+#open-privacy,#privacy-panel form button{padding:0;color:inherit;background:none;border:none;font:inherit;cursor:pointer}
+#open-privacy:hover,#privacy-panel form button:hover{color:var(--accent)}
+#open-privacy:hover{text-decoration:underline;text-underline-offset:.22em}
+#privacy-panel{max-width:calc(100vw - 2rem);width:33rem;box-sizing:border-box;background:var(--surface);color:var(--ink);padding:clamp(1.25rem,4vw,2rem);border:1px solid var(--hair);border-radius:1.15rem;box-shadow:0 1.2rem 5rem #080e202e}
+#privacy-panel::backdrop{background:#060c1791;backdrop-filter:blur(4px)}
+#privacy-panel form,.privacy-prefs,.privacy-policies{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+#privacy-panel h2{font-size:1.42rem;margin:0;line-height:1.3;letter-spacing:-.035em}
+#privacy-panel form button{font-size:1.6rem;width:2rem;height:2rem;line-height:1.1;border-radius:50%;background:var(--soft)}
+#privacy-panel p{font-size:.94rem;line-height:1.66;margin:.84rem 0 0;color:var(--strong)}
+#privacy-panel .privacy-prefs{border-top:1px solid var(--hair);margin-top:1.25rem;padding-top:1.1rem;font-weight:600;font-size:.98rem}
+.privacy-prefs label{cursor:pointer}
+#allow-metrics{appearance:none;position:relative;flex:none;width:2.75rem;height:1.56rem;border-radius:1rem;margin:0;border:0;cursor:pointer;background:#737d85;transition:background-color .16s}
+#allow-metrics:checked{background:#256299}
+#allow-metrics:before{content:"";background:white;position:absolute;left:.2rem;top:.19rem;width:1.18rem;height:1.18rem;border-radius:50%;box-shadow:0 1px 3px #0003}
+#allow-metrics:checked:before{transform:translateX(1.17rem)}
+#allow-metrics:disabled{cursor:default;opacity:.65}
+#privacy-panel p#metrics-state{margin-top:.45rem;font-size:.85rem;color:var(--muted)}
+.privacy-policies{flex-wrap:wrap;justify-content:flex-start;gap:.55rem 1.2rem;font-size:.82rem;color:var(--accent);margin-top:1.2rem}
+@media(forced-colors:active){#allow-metrics{appearance:auto}#allow-metrics:before{display:none}}
+@media print{#privacy-panel,#open-privacy{display:none!important}}

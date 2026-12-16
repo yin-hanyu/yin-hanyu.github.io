@@ -324,6 +324,10 @@ function playState(a,running){
   if(a!==active||!a.running)return;
   if(now-a.last>=1000/30||now-a.last<0){
    a.time=limit(a.time+Math.max(0,now-a.last)/a.duration);
+   if(!a.reported && a.time*a.duration>=1000){
+    a.reported=true;
+    a.source.dispatchEvent(new CustomEvent('hy:preview',{bubbles:true,detail:a.mouse?'hover':'press'}));
+   }
    a.last=now;
    a.el.style.setProperty('--played',String(a.time));
    a.draw(motion.matches?Math.min(.999,Math.floor(a.time*5)*.2+.185):a.time);
